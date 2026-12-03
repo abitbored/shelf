@@ -1,0 +1,89 @@
+name: Verify Shelf
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: shelf_test
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      DATABASE_URL: postgres://postgres:ci-only@localhost:5432/shelf_test?sslmode=disable
+      TEST_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/shelf_test?sslmode=disable
+      PUBLIC_ORIGIN: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: node scripts/check-foundation.mjs
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - run: npm ci
+        working-directory: web
+      - run: npm run build && npm run lint
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Browser smoke
+        run: |
+          go build -o "$RUNNER_TEMP/shelf" .
+          "$RUNNER_TEMP/shelf" migrate
+          "$RUNNER_TEMP/shelf" >"$RUNNER_TEMP/shelf.log" 2>&1 &
+          for attempt in {1..30}; do
+            if curl -fsS "$PUBLIC_ORIGIN/health/ready"; then break; fi
+            sleep 1
+          done
+          cd web
+          npx playwright test
+  infrastructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.11.4
+      - run: terraform -chdir=infra fmt -check -recursive
+      - run: terraform -chdir=infra init -backend=false -lockfile=readonly
+      - run: terraform -chdir=infra validate
+      - run: terraform -chdir=infra test
+      - run: bash -n infra/deploy.sh
+      - run: bash infra/test-deploy.sh
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check source dependencies and secrets
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - run: docker build -t shelf:ci .
+      - name: Scan final image
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: shelf:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'

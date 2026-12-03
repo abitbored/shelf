@@ -12,3 +12,6 @@ dist/
 *.tfvars
 *.pem
 *.key
+test-results/
+playwright-report/
+*.exe

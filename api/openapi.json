@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Shelf API",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "Shelf JSON API. Session-bound responses use Cache-Control: no-store."
   },
   "servers": [
@@ -1085,6 +1085,45 @@
             }
           }
         }
+      }
+    },
+    "/demo": {
+      "get": {
+        "operationId": "getSyntheticDemo",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Entry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "entries"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": []
       }
     }
   },

@@ -1,0 +1,4 @@
+backend.tf
+*.tfplan
+crash.log
+crash.*.log

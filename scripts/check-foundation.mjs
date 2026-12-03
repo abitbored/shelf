@@ -50,7 +50,7 @@ function checkRefs(value) {
 checkRefs(contract);
 for (const file of ['README.md', 'AGENTS.md', ...readdirSync('docs').map(f => 'docs/' + f)]) {
   for (const [, link] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
-    if (!link.startsWith('https://') && !link.startsWith('#')) {
+    if (!/^https?:\/\//.test(link) && !link.startsWith('#')) {
       read(resolve(dirname(file), link));
     }
   }

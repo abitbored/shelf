@@ -29,10 +29,10 @@ test('save a movie and keep the edit draft after a revision conflict',async({pag
   await page.getByRole('link',{name:'Library',exact:true}).click();
   const edit=page.getByRole('button',{name:'Edit Loom at Low Tide'});
   await edit.click();
-  await page.getByLabel('Status',{exact:true}).selectOption('completed');
+  await page.getByRole('dialog').getByRole('combobox',{name:'Status',exact:true}).selectOption('completed');
   await page.getByRole('button',{name:'Save changes'}).click();
   await expect(page.getByRole('alert')).toContainText('draft');
-  await expect(page.getByLabel('Status',{exact:true})).toHaveValue('completed');
+  await expect(page.getByRole('dialog').getByRole('combobox',{name:'Status',exact:true})).toHaveValue('completed');
   await page.getByRole('button',{name:'Save changes'}).click();
   await expect(edit).toHaveText('Completed');
 });

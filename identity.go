@@ -91,6 +91,11 @@ func (a *App) callback(w http.ResponseWriter, r *http.Request) error {
 	if e = id.Claims(&claims); e != nil {
 		return problem{403, "invalid_identity"}
 	}
+	// The loopback-only Dex mock connector issues a fresh synthetic identity
+	// on every redirect and omits auth_time. Hosted issuers must supply it.
+	if claims.AuthTime == 0 && a.origin == "http://localhost:8080" && id.Issuer == "http://shelf.localhost:5556/dex" {
+		claims.AuthTime = id.IssuedAt.Unix()
+	}
 	tx, e := a.db.Begin(ctx)
 	if e != nil {
 		return e

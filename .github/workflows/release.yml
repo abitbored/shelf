@@ -1,0 +1,83 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      build_only:
+        description: Publish the bootstrap image without deploying
+        type: boolean
+        default: false
+      production:
+        description: Promote after staging smoke tests
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: shelf-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: verify
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: auth
+        uses: aws-actions/amazon-ecr-login@v2
+      - id: publish
+        env:
+          REGISTRY: ${{ steps.auth.outputs.registry }}
+          REPO: ${{ vars.ECR_REPO }}
+        run: |
+          set -euo pipefail
+          tag="$REGISTRY/$REPO:$GITHUB_SHA"
+          image_count=$(aws ecr describe-images --repository-name "$REPO" --filter tagStatus=TAGGED \
+            --query "length(imageDetails[?contains(imageTags, '$GITHUB_SHA')])" --output json)
+          if [[ "$image_count" == 0 ]]; then
+            docker build --pull --tag "$tag" .
+            docker push "$tag"
+          fi
+          digest=$(aws ecr describe-images --repository-name "$REPO" --image-ids imageTag="$GITHUB_SHA" \
+            --query 'imageDetails[0].imageDigest' --output text)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "image=$REGISTRY/$REPO@$digest" >> "$GITHUB_OUTPUT"
+          echo "Published \`$REGISTRY/$REPO@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+      - name: Scan the published digest
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: ${{ steps.publish.outputs.image }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+  staging:
+    needs: publish
+    if: inputs.build_only == false
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+      image: ${{ needs.publish.outputs.image }}
+  production:
+    needs: [publish, staging]
+    if: inputs.production
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      image: ${{ needs.publish.outputs.image }}

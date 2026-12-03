@@ -164,6 +164,7 @@ func (a *App) routes() http.Handler {
 	mux := http.NewServeMux()
 	reg := func(pattern string, f endpoint) { mux.HandleFunc(pattern, wrap(f)) }
 	a.reviewRoutes(reg)
+	reg("GET /api/v1/demo", a.demo)
 	mux.Handle("GET /covers/", http.FileServer(http.Dir("web/dist")))
 	reg("GET /health/live", func(w http.ResponseWriter, r *http.Request) error { return reply(w, 200, "live") })
 	reg("GET /health/ready", func(w http.ResponseWriter, r *http.Request) error {
@@ -196,13 +197,25 @@ func (a *App) routes() http.Handler {
 		w.Header().Set("Cache-Control", "public,max-age=31536000,immutable")
 		http.FileServer(http.Dir("web/dist")).ServeHTTP(w, r)
 	}))
-	for _, route := range []string{"/{$}", "/library", "/search", "/settings", "/credits", "/titles/{id}", "/reviews/{id}", "/demo"} {
+	reg("GET /reviews/{id}", func(w http.ResponseWriter, r *http.Request) error {
+		id := r.PathValue("id")
+		if !uuid.MatchString(id) {
+			return pgx.ErrNoRows
+		}
+		var visible int
+		if err := a.db.QueryRow(r.Context(), "SELECT 1 FROM public_reviews WHERE id=$1", id).Scan(&visible); err != nil {
+			return err
+		}
+		http.ServeFile(w, r, "web/dist/index.html")
+		return nil
+	})
+	for _, route := range []string{"/{$}", "/library", "/search", "/settings", "/credits", "/titles/{id}", "/demo"} {
 		mux.HandleFunc("GET "+route, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
 			http.ServeFile(w, r, "web/dist/index.html")
 		})
 	}
-	return mux
+	return a.observe(mux)
 }
 func main() {
 	ctx := context.Background()

@@ -176,6 +176,9 @@ func (a *App) search(w http.ResponseWriter, r *http.Request, _ store.CurrentSess
 		localState = "unavailable"
 	}
 	outcomes = append(outcomes, providers.Outcome{Provider: "local", Outcome: localState})
+	for _, source := range outcomes {
+		metrics.Info("catalog_lookup", "provider", source.Provider, "outcome", source.Outcome)
+	}
 	return reply(w, 200, M{"results": suggestions(local.titles, fixtures, remote), "sources": outcomes})
 }
 
