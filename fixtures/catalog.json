@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "titles": [
+    {
+      "id": "a0aa0000-0000-4000-8000-000000000001",
+      "kind": "movie",
+      "reference": {
+        "provider": "fixture-catalog",
+        "namespace": "movie",
+        "externalId": "17"
+      },
+      "title": "Loom at Low Tide",
+      "year": 2014,
+      "creator": "Mira Pell",
+      "cover": null
+    },
+    {
+      "id": "a0aa0000-0000-4000-8000-000000000002",
+      "kind": "movie",
+      "reference": {
+        "provider": "fixture-catalog",
+        "namespace": "movie",
+        "externalId": "18"
+      },
+      "title": "Loom at Low Tide",
+      "year": 2023,
+      "creator": "Ivo Lark",
+      "cover": null
+    },
+    {
+      "id": "a0aa0000-0000-4000-8000-000000000003",
+      "kind": "series",
+      "reference": {
+        "provider": "fixture-catalog",
+        "namespace": "tv",
+        "externalId": "17"
+      },
+      "title": "Loom at Low Tide",
+      "year": 2022,
+      "creator": "Uma Rill",
+      "cover": null
+    },
+    {
+      "id": "a0aa0000-0000-4000-8000-000000000004",
+      "kind": "book",
+      "reference": {
+        "provider": "fixture-catalog",
+        "namespace": "book",
+        "externalId": "19"
+      },
+      "title": "The Paper Loomhouse",
+      "year": 2018,
+      "creator": "Neri Venn",
+      "cover": null
+    },
+    {
+      "id": "a0aa0000-0000-4000-8000-000000000005",
+      "kind": "game",
+      "reference": {
+        "provider": "fixture-games",
+        "namespace": "game",
+        "externalId": "20"
+      },
+      "title": "Loomkeeper's Crossing",
+      "year": 2024,
+      "creator": "Brass Orchard Studio",
+      "cover": null
+    },
+    {
+      "id": "a0aa0000-0000-4000-8000-000000000006",
+      "kind": "game",
+      "reference": {
+        "provider": "fixture-games",
+        "namespace": "game",
+        "externalId": "21"
+      },
+      "title": "The Copper Loom",
+      "year": 2025,
+      "creator": "Wren Spindle Studio",
+      "cover": null
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "partial-game-outage",
+      "query": "loom",
+      "localIds": [
+        "a0aa0000-0000-4000-8000-000000000005"
+      ],
+      "unavailable": [
+        "fixture-games"
+      ],
+      "expectedVisibleIds": [
+        "a0aa0000-0000-4000-8000-000000000001",
+        "a0aa0000-0000-4000-8000-000000000002",
+        "a0aa0000-0000-4000-8000-000000000003",
+        "a0aa0000-0000-4000-8000-000000000004",
+        "a0aa0000-0000-4000-8000-000000000005"
+      ],
+      "editableLocalId": "a0aa0000-0000-4000-8000-000000000005"
+    }
+  ]
+}
