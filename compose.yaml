@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: shelf
+      POSTGRES_PASSWORD: local-shelf-only
+      POSTGRES_DB: shelf
+    volumes:
+      - shelf-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shelf"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  identity:
+    image: ghcr.io/dexidp/dex:v2.43.1
+    command: [dex, serve, /etc/dex/local.yaml]
+    ports: ["127.0.0.1:5556:5556"]
+    volumes: ["./dev/dex.yaml:/etc/dex/local.yaml:ro"]
+    networks:
+      default:
+        aliases: [shelf.localhost]
+  migrate:
+    build: .
+    command: [migrate]
+    environment:
+      DATABASE_URL: postgres://shelf:local-shelf-only@db/shelf
+    depends_on:
+      db: {condition: service_healthy}
+  app:
+    build: .
+    restart: on-failure:5
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      DATABASE_URL: postgres://shelf:local-shelf-only@db/shelf
+      PUBLIC_ORIGIN: http://localhost:8080
+      OIDC_ISSUER: http://shelf.localhost:5556/dex
+      OIDC_CLIENT_ID: shelf-local
+      OIDC_CLIENT_SECRET: local-client-only
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      identity: {condition: service_started}
+volumes:
+  shelf-data: {}

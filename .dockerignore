@@ -1,0 +1,11 @@
+.git
+.aws
+.codex
+.env*
+web/node_modules
+web/dist
+web/test-results
+web/playwright-report
+*.exe
+infra
+.github

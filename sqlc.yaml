@@ -1,0 +1,10 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations/001_core.sql
+    queries: queries/session.sql
+    gen:
+      go:
+        package: store
+        out: internal/store
+        sql_package: pgx/v5
