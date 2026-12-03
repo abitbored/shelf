@@ -164,6 +164,7 @@ func (a *App) routes() http.Handler {
 	mux := http.NewServeMux()
 	reg := func(pattern string, f endpoint) { mux.HandleFunc(pattern, wrap(f)) }
 	a.reviewRoutes(reg)
+	a.listRoutes(reg)
 	reg("GET /api/v1/demo", a.demo)
 	mux.Handle("GET /covers/", http.FileServer(http.Dir("web/dist")))
 	reg("GET /health/live", func(w http.ResponseWriter, r *http.Request) error { return reply(w, 200, "live") })
@@ -209,7 +210,7 @@ func (a *App) routes() http.Handler {
 		http.ServeFile(w, r, "web/dist/index.html")
 		return nil
 	})
-	for _, route := range []string{"/{$}", "/library", "/search", "/settings", "/credits", "/titles/{id}", "/demo"} {
+	for _, route := range []string{"/{$}", "/library", "/search", "/settings", "/credits", "/titles/{id}", "/demo", "/lists", "/import"} {
 		mux.HandleFunc("GET "+route, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
 			http.ServeFile(w, r, "web/dist/index.html")

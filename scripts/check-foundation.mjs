@@ -35,7 +35,7 @@ for (const item of Object.values(contract.paths)) {
   for (const [method, op] of Object.entries(item)) {
     if (method === 'parameters') continue;
     ids.push(op.operationId);
-    assert.ok(op.responses['200']);
+    assert.ok(Object.keys(op.responses).some(code => /^2\d\d$/.test(code)), op.operationId);
   }
 }
 assert.ok(unique(ids));
@@ -48,7 +48,7 @@ function checkRefs(value) {
   Object.values(value).forEach(checkRefs);
 }
 checkRefs(contract);
-for (const file of ['README.md', 'AGENTS.md', ...readdirSync('docs').map(f => 'docs/' + f)]) {
+for (const file of ['README.md', 'AGENTS.md', ...readdirSync('docs').filter(f => f.endsWith('.md')).map(f => 'docs/' + f)]) {
   for (const [, link] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
     if (!/^https?:\/\//.test(link) && !link.startsWith('#')) {
       read(resolve(dirname(file), link));

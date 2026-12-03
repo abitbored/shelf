@@ -6,6 +6,10 @@ Run `docker compose up --build -d` and open the [local demo](http://localhost:80
 
 The app serves a React/TypeScript client and a Go JSON API from one container. PostgreSQL stores the catalog, library, sessions and reviews. Real metadata sources are disabled by default. See the [local setup](docs/local.md), [moderation guide](docs/moderation.md), [AWS release runbook and measured results](docs/operations.md), and [five-person study protocol](docs/usability.md).
 
+Create private lists with any mix of movies, series, books and games. Import a Shelf v1 JSON file from Settings to preview matches, resolve ambiguous titles and add missing entries. Existing ratings and reviews survive repeated imports.
+
+[Watch the local walkthrough](docs/evidence/shelf-walkthrough.webm) or [view the demo library](docs/evidence/demo-library.png). The recording exercises the synthetic OIDC sign-in, all four media types, progress, a spoiler reveal, private lists and import against PostgreSQL.
+
 ```mermaid
 flowchart LR
   Browser --> App[Go service and React client]
