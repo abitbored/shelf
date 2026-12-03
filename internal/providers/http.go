@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 )
@@ -26,6 +27,9 @@ func (r *Registry) request(ctx context.Context, method, endpoint, body string, h
 		return 0, ErrUnavailable
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
+		slog.Warn("provider_response", "provider", provider, "status", resp.StatusCode)
+	}
 	if resp.StatusCode == http.StatusTooManyRequests && provider != "" {
 		r.backoff(ctx, provider, resp.Header.Get("Retry-After"))
 	}

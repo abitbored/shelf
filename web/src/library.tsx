@@ -166,7 +166,7 @@ export function Search({ session }: { session: Session }) {
 }
 
 export function Edit({
-  entry,
+  entry: initialEntry,
   session,
   close,
 }: {
@@ -175,7 +175,8 @@ export function Edit({
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [status, setStatus] = useState(entry.status);
+  const [entry, setEntry] = useState(initialEntry);
+  const [status, setStatus] = useState<Status>();
   const fields: Array<[keyof Progress, string, number, number?]> =
     entry.kind === "series"
       ? [
@@ -188,7 +189,6 @@ export function Edit({
           ? [["minutes", "Minutes played", 0]]
           : [];
   const [progress, setProgress] = useState<Progress>({});
-  const [revision, setRevision] = useState(entry.revision);
   const cache = useQueryClient();
   useEffect(() => {
     const el = dialog.current;
@@ -197,11 +197,14 @@ export function Edit({
   }, []);
   const path = "/library/" + entry.mediaId;
   const save = useMutation({
-    mutationFn: () =>
-      api<Entry>(
-        path,
-        write("PATCH", session, { status, ...progress }, revision),
-      ),
+    mutationFn: () => {
+      const changes = { ...progress, status: status ?? entry.status };
+      if ("season" in progress || "episode" in progress) {
+        changes.season = "season" in progress ? progress.season : entry.season;
+        changes.episode = "episode" in progress ? progress.episode : entry.episode;
+      }
+      return api<Entry>(path, write("PATCH", session, changes, entry.revision));
+    },
     onSuccess: async (updated) => {
       cache.setQueryData(["entry", entry.mediaId], updated);
       await cache.invalidateQueries({ queryKey: ["library"] });
@@ -210,7 +213,7 @@ export function Edit({
     onError: async (error) => {
       if (error instanceof ApiError && error.status === 412) {
         const latest = await api<Entry>(path);
-        setRevision(latest.revision);
+        setEntry(latest);
       }
     },
   });
@@ -227,7 +230,7 @@ export function Edit({
         <label>
           Status
           <select
-            value={status}
+            value={status ?? entry.status}
             onChange={(e) => setStatus(e.target.value as Status)}
           >
             {Object.entries(statuses).map(([v, label]) => (
@@ -278,6 +281,11 @@ export function Edit({
             />
           </label>
         ))}
+        {entry.kind === "series" && (
+          <button type="button" onClick={() => setProgress({ ...progress, season: null, episode: null })}>
+            Clear episode bookmark
+          </button>
+        )}
         <Message error={save.error} />
         <div className="actions">
           <button type="button" onClick={close}>

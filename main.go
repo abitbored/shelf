@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"io"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path"
@@ -219,6 +220,7 @@ func (a *App) routes() http.Handler {
 	return a.observe(mux)
 }
 func main() {
+	slog.SetDefault(metrics)
 	ctx := context.Background()
 	db, e := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
 	if e != nil {

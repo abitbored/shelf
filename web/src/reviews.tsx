@@ -202,7 +202,7 @@ export function PublicReviewPage({ session }: { session?: Session | null }) {
       api(path + "/reports", write("POST", session!, { reason })),
   });
   if (publicReview.isPending) return <p>Loading review…</p>;
-  if (!publicReview.data) return <Message error={publicReview.error} />;
+  if (publicReview.isError || !publicReview.data) return <Message error={publicReview.error} />;
   const r = publicReview.data;
   return (
     <>

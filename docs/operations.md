@@ -60,4 +60,6 @@ Set `SHELF_LOAD_ORIGIN` to the HTTPS staging origin and `SHELF_LOAD_SESSIONS` to
 
 Use the CloudWatch dashboard for request volume, target 5xx, target latency and unhealthy tasks. Start investigations from the response request ID. Inspect service events and recent migrations for readiness failures. For provider failures, check source outcomes and rate-limit activity, then verify a local library edit and repeat the search. Avoid recording queries, review bodies, cookies or secrets.
 
+In CloudWatch Logs Insights, use `filter msg = "provider_response" | stats count(*) by bin(5m), provider, status` to count upstream 429 and 5xx responses. Use `filter msg = "http_request" | stats max(100 * db_acquired / db_max) as peak_pool_percent by bin(5m)` to inspect database pool saturation.
+
 Run the five-person study from the specification after the signed-in flow is stable. Record independent completion and median time to save a known title. Capture a short synthetic-only walkthrough covering four saved types, provider degradation with library edits, and a staging rollback. Link the live demo, redacted dashboard, calculator estimate and recovery measurements from the project README once those artifacts exist.

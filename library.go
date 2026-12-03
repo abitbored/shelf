@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v5"
 	"net/http"
@@ -154,5 +153,3 @@ revision=revision+1,updated_at=now() FROM (SELECT $3::jsonb p) patch WHERE user_
 	}
 	return reply(w, 200, d)
 }
-
-var _ = errors.Is
