@@ -11,78 +11,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 )
 
 type M = map[string]any
 
-func (a *App) search(w http.ResponseWriter, r *http.Request, s store.CurrentSessionRow) error {
-	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
-	if n := utf8.RuneCountInString(q); n < 2 || n > 120 {
-		return problem{422, "invalid_query"}
-	}
-	results := []Title{}
-	for _, t := range a.catalog {
-		if t.Kind == "movie" && strings.Contains(strings.ToLower(t.Title), q) {
-			results = append(results, t)
-			if len(results) == 5 {
-				break
-			}
-		}
-	}
-	return reply(w, 200, M{"results": results, "sources": []M{{"provider": "fixture-catalog", "outcome": "ok"}}})
-}
-
-type saveInput struct {
-	MediaID   string    `json:"mediaId"`
-	Kind      string    `json:"kind"`
-	Reference Reference `json:"reference"`
-}
-
-func (a *App) save(w http.ResponseWriter, r *http.Request, s store.CurrentSessionRow) error {
-	var b saveInput
-	if e := decode(r, &b); e != nil {
-		return e
-	}
-	var t Title
-	for _, v := range a.catalog {
-		if v.Kind == "movie" && ((v.ID == b.MediaID && b.Reference.Provider == "") || (b.MediaID == "" && v.Reference == b.Reference && v.Kind == b.Kind)) {
-			t = v
-			break
-		}
-	}
-	if t.ID == "" {
-		return problem{422, "invalid_title"}
-	}
-	ctx := r.Context()
-	tx, e := a.db.Begin(ctx)
-	if e != nil {
-		return e
-	}
-	defer tx.Rollback(ctx)
-	if _, e = tx.Exec(ctx, "INSERT INTO media_items(id,kind,title,year,creator) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING", t.ID, t.Kind, t.Title, t.Year, t.Creator); e != nil {
-		return e
-	}
-	if _, e = tx.Exec(ctx, "INSERT INTO external_refs(provider,namespace,external_id,media_id) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", t.Reference.Provider, t.Reference.Namespace, t.Reference.ExternalID, t.ID); e != nil {
-		return e
-	}
-	tag, e := tx.Exec(ctx, "INSERT INTO library_entries(user_id,media_id) VALUES($1,$2) ON CONFLICT DO NOTHING", s.UserID, t.ID)
-	if e != nil {
-		return e
-	}
-	var doc json.RawMessage
-	if e = tx.QueryRow(ctx, "SELECT doc FROM entry_documents WHERE user_id=$1 AND media_id=$2", s.UserID, t.ID).Scan(&doc); e != nil {
-		return e
-	}
-	if e = tx.Commit(ctx); e != nil {
-		return e
-	}
-	code := 200
-	if tag.RowsAffected() == 1 {
-		code = 201
-	}
-	return reply(w, code, doc)
-}
 func (a *App) entry(w http.ResponseWriter, r *http.Request, s store.CurrentSessionRow) error {
 	var doc json.RawMessage
 	id := r.PathValue("id")
@@ -181,14 +113,9 @@ func (a *App) edit(w http.ResponseWriter, r *http.Request, s store.CurrentSessio
 	if !uuid.MatchString(id) {
 		return pgx.ErrNoRows
 	}
-	var b struct{ Status string }
+	var b map[string]json.RawMessage
 	if e = decode(r, &b); e != nil {
 		return e
-	}
-	switch b.Status {
-	case "planned", "completed", "in_progress", "dropped", "paused":
-	default:
-		return problem{422, "invalid_status"}
 	}
 	ctx := r.Context()
 	tx, e := a.db.Begin(ctx)
@@ -197,13 +124,23 @@ func (a *App) edit(w http.ResponseWriter, r *http.Request, s store.CurrentSessio
 	}
 	defer tx.Rollback(ctx)
 	var current int64
-	if e = tx.QueryRow(ctx, "SELECT revision FROM library_entries WHERE user_id=$1 AND media_id=$2 FOR UPDATE", s.UserID, id).Scan(&current); e != nil {
+	var kind string
+	if e = tx.QueryRow(ctx, "SELECT revision,kind FROM library_entries JOIN media_items ON id=media_id WHERE user_id=$1 AND media_id=$2 FOR UPDATE OF library_entries", s.UserID, id).Scan(&current, &kind); e != nil {
 		return e
 	}
 	if current != rev {
 		return problem{412, "stale_revision"}
 	}
-	_, e = tx.Exec(ctx, "UPDATE library_entries SET status=$3,completed_at=CASE WHEN $3='completed' THEN coalesce(completed_at,now()) END,revision=revision+1,updated_at=now() WHERE user_id=$1 AND media_id=$2", s.UserID, id, b.Status)
+	if e = validateChanges(kind, b); e != nil {
+		return e
+	}
+	_, e = tx.Exec(ctx, `UPDATE library_entries SET status=coalesce(p->>'status',status),
+completed_at=CASE WHEN coalesce(p->>'status',status)='completed' THEN coalesce(completed_at,now()) END,
+season=CASE WHEN p?'season' THEN (p->>'season')::int ELSE season END,
+episode=CASE WHEN p?'episode' THEN (p->>'episode')::int ELSE episode END,
+percent=CASE WHEN p?'percent' THEN (p->>'percent')::int ELSE percent END,
+minutes=CASE WHEN p?'minutes' THEN (p->>'minutes')::int ELSE minutes END,
+revision=revision+1,updated_at=now() FROM (SELECT $3::jsonb p) patch WHERE user_id=$1 AND media_id=$2`, s.UserID, id, b)
 	if e != nil {
 		return e
 	}

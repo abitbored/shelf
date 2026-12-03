@@ -2,7 +2,8 @@ import type { components } from './contract';
 
 type Schemas = components['schemas'];
 export type Status = Schemas['Entry']['status'];
-export type Entry = Schemas['Entry'] & {kind: string; year?: number; creator?: string};
+export type Progress = {season?: number|null; episode?: number|null; percent?: number|null; minutes?: number|null; rating?:number|null};
+export type Entry = Schemas['Entry'] & Progress & {kind: string; year?: number; creator?: string};
 export type Suggestion = Omit<Schemas['Suggestion'], 'kind'> & {kind: string; id?: string};
 export type Results = Omit<Schemas['Search'], 'results'> & {results: Suggestion[]};
 export type Session = {handle: string; csrf: string};

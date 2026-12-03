@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["searchMovies"];
+        get: operations["searchCatalog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -29,7 +29,7 @@ export interface paths {
         };
         get: operations["listLibrary"];
         put?: never;
-        post: operations["saveMovie"];
+        post: operations["saveTitle"];
         delete?: never;
         options?: never;
         head?: never;
@@ -51,7 +51,41 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["updateStatus"];
+        patch: operations["editEntry"];
+        trace?: never;
+    };
+    "/titles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["getTitle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -68,16 +102,18 @@ export interface components {
             mediaId: string;
         } | {
             reference: components["schemas"]["Reference"];
-            /** @constant */
-            kind: "movie";
+            /** @enum {string} */
+            kind: "movie" | "series" | "book" | "game";
         };
         Suggestion: {
             title: string;
             year?: number;
             creator?: string;
-            /** @constant */
-            kind: "movie";
+            /** @enum {string} */
+            kind: "movie" | "series" | "book" | "game";
             reference: components["schemas"]["Reference"];
+            /** Format: uuid */
+            id?: string;
         };
         Search: {
             results: components["schemas"]["Suggestion"][];
@@ -96,6 +132,14 @@ export interface components {
             revision: number;
             /** Format: date-time */
             completedAt: string | null;
+            /** @enum {string} */
+            kind?: "movie" | "series" | "book" | "game";
+            creator?: string | null;
+            year?: number | null;
+            season?: number | null;
+            episode?: number | null;
+            percent?: number | null;
+            minutes?: number | null;
         };
         Library: {
             entries: components["schemas"]["Entry"][];
@@ -103,7 +147,11 @@ export interface components {
         };
         Patch: {
             /** @enum {string} */
-            status: "planned" | "in_progress" | "completed" | "paused" | "dropped";
+            status?: "planned" | "in_progress" | "completed" | "paused" | "dropped";
+            season?: number | null;
+            episode?: number | null;
+            percent?: number | null;
+            minutes?: number | null;
         };
         Problem: {
             status: number;
@@ -122,11 +170,11 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    searchMovies: {
+    searchCatalog: {
         parameters: {
             query: {
                 q: string;
-                kind?: "movie";
+                kind?: "movie" | "series" | "book" | "game";
             };
             header?: never;
             path?: never;
@@ -134,7 +182,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Up to five movie suggestions with per-source outcomes */
+            /** @description Up to five suggestions per kind and per-source outcomes */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -177,6 +225,9 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: number;
+                sort?: "recent" | "title";
+                kind?: "movie" | "series" | "book" | "game";
+                status?: "planned" | "in_progress" | "completed" | "paused" | "dropped";
             };
             header?: never;
             path?: never;
@@ -222,7 +273,7 @@ export interface operations {
             };
         };
     };
-    saveMovie: {
+    saveTitle: {
         parameters: {
             query?: never;
             header: {
@@ -351,7 +402,7 @@ export interface operations {
             };
         };
     };
-    updateStatus: {
+    editEntry: {
         parameters: {
             query?: never;
             header: {
@@ -434,6 +485,69 @@ export interface operations {
             };
             /** @description Rate limit */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getTitle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"];
+                };
+            };
+            /** @description Request failed */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        handle: string;
+                        csrf: string;
+                    };
+                };
+            };
+            /** @description Request failed */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -3,7 +3,7 @@ import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
 import { api, ApiError, write } from './api';
 import type { Session } from './api';
-import { Library, Message, Search } from './library';
+import { Library, Message, Search, TitlePage } from './library';
 import './style.css';
 
 const client = new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
@@ -21,6 +21,6 @@ function App(){
   return <><a className="skip" href="#main">Skip to content</a><header><div className="top"><Link className="brand" to="/"><span aria-hidden="true" className="books"><i/><i/><i/></span>Shelf</Link>
   {session && <nav aria-label="Main"><NavLink end to="/">Continue</NavLink><NavLink to="/library">Library</NavLink><NavLink to="/search">Search</NavLink></nav>}
   <div className="account">{session?<button onClick={()=>logout.mutate()}>Sign out</button>:<a href="/auth/login">Sign in</a>}</div></div></header>
-  <main id="main"><Message error={logout.error}/><Routes><Route path="/" element={guarded(session && <Library session={session} home/>)}/><Route path="/library" element={guarded(session && <Library session={session}/>)}/><Route path="/search" element={guarded(session && <Search session={session}/>)}/><Route path="*" element={<><h1>Page unavailable</h1><Link to="/">Return to Shelf</Link></>}/></Routes></main></>;
+  <main id="main"><Message error={logout.error}/><Routes><Route path="/" element={guarded(session && <Library session={session} home/>)}/><Route path="/library" element={guarded(session && <Library session={session}/>)}/><Route path="/search" element={guarded(session && <Search session={session}/>)}/><Route path="/titles/:id" element={<TitlePage session={session}/>}/><Route path="*" element={<><h1>Page unavailable</h1><Link to="/">Return to Shelf</Link></>}/></Routes></main></>;
 }
 createRoot(document.getElementById('root')!).render(<QueryClientProvider client={client}><BrowserRouter><App/></BrowserRouter></QueryClientProvider>);

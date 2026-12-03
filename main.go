@@ -17,6 +17,7 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"shelf/internal/providers"
 	"shelf/internal/store"
 	"strings"
 	"time"
@@ -26,10 +27,12 @@ import (
 var resources embed.FS
 
 type App struct {
-	db       *pgxpool.Pool
-	origin   string
-	identity *Identity
-	catalog  []Title
+	db            *pgxpool.Pool
+	origin        string
+	identity      *Identity
+	catalog       []Title
+	providers     *providers.Registry
+	fixtureOutage string
 }
 type Reference struct {
 	Provider   string `json:"provider"`
@@ -42,6 +45,8 @@ type Title struct {
 	Title     string    `json:"title"`
 	Year      int       `json:"year,omitempty"`
 	Creator   string    `json:"creator,omitempty"`
+	Platform  string    `json:"platform,omitempty"`
+	SourceURL string    `json:"sourceUrl,omitempty"`
 	Reference Reference `json:"reference"`
 }
 type problem struct {
@@ -180,6 +185,7 @@ func (a *App) routes() http.Handler {
 		return reply(w, 200, true)
 	}))
 	reg("GET /api/v1/search", a.private(a.search))
+	reg("GET /api/v1/titles/{id}", a.titleDetail)
 	reg("POST /api/v1/library", a.private(a.save))
 	reg("GET /api/v1/library", a.private(a.library))
 	reg("GET /api/v1/library/{id}", a.private(a.entry))
@@ -229,9 +235,16 @@ func main() {
 	if a.origin == "" {
 		a.origin = "http://localhost:8080"
 	}
+	if e = a.initCatalog(ctx); e != nil {
+		log.Fatal(e)
+	}
 	if e = a.initIdentity(ctx); e != nil {
 		log.Fatal(e)
 	}
-	server := http.Server{Addr: ":8080", Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
+	addr := os.Getenv("LISTEN_ADDR")
+	if addr == "" {
+		addr = ":8080"
+	}
+	server := http.Server{Addr: addr, Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Shelf API",
-    "version": "0.0.1",
-    "description": "Phase 1 movie slice design. Session-bound responses use Cache-Control: no-store. See docs/spec.md for subsequent endpoint groups."
+    "version": "0.2.0",
+    "description": "Shelf JSON API. Session-bound responses use Cache-Control: no-store."
   },
   "servers": [
     {
@@ -18,7 +18,7 @@
   "paths": {
     "/search": {
       "get": {
-        "operationId": "searchMovies",
+        "operationId": "searchCatalog",
         "parameters": [
           {
             "name": "q",
@@ -34,14 +34,20 @@
             "name": "kind",
             "in": "query",
             "schema": {
-              "const": "movie"
+              "type": "string",
+              "enum": [
+                "movie",
+                "series",
+                "book",
+                "game"
+              ]
             },
             "required": false
           }
         ],
         "responses": {
           "200": {
-            "description": "Up to five movie suggestions with per-source outcomes",
+            "description": "Up to five suggestions per kind and per-source outcomes",
             "content": {
               "application/json": {
                 "schema": {
@@ -104,6 +110,46 @@
               "maximum": 50
             },
             "required": false
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "recent",
+                "title"
+              ]
+            },
+            "required": false
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "series",
+                "book",
+                "game"
+              ]
+            },
+            "required": false
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "planned",
+                "in_progress",
+                "completed",
+                "paused",
+                "dropped"
+              ],
+              "type": "string"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -150,7 +196,7 @@
         }
       },
       "post": {
-        "operationId": "saveMovie",
+        "operationId": "saveTitle",
         "parameters": [
           {
             "name": "X-CSRF-Token",
@@ -303,7 +349,7 @@
         }
       },
       "patch": {
-        "operationId": "updateStatus",
+        "operationId": "editEntry",
         "parameters": [
           {
             "name": "X-CSRF-Token",
@@ -416,6 +462,89 @@
           }
         }
       }
+    },
+    "/titles/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "required": true
+        }
+      ],
+      "get": {
+        "operationId": "getTitle",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Suggestion"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "getSession",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "handle": {
+                      "type": "string"
+                    },
+                    "csrf": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "handle",
+                    "csrf"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -467,7 +596,13 @@
                 "$ref": "#/components/schemas/Reference"
               },
               "kind": {
-                "const": "movie"
+                "type": "string",
+                "enum": [
+                  "movie",
+                  "series",
+                  "book",
+                  "game"
+                ]
               }
             },
             "required": [
@@ -490,10 +625,20 @@
             "type": "string"
           },
           "kind": {
-            "const": "movie"
+            "type": "string",
+            "enum": [
+              "movie",
+              "series",
+              "book",
+              "game"
+            ]
           },
           "reference": {
             "$ref": "#/components/schemas/Reference"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -569,6 +714,51 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "series",
+              "book",
+              "game"
+            ]
+          },
+          "creator": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "season": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "episode": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "percent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -612,11 +802,34 @@
               "dropped"
             ],
             "type": "string"
+          },
+          "season": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "episode": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "percent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
-        "required": [
-          "status"
-        ]
+        "required": [],
+        "minProperties": 1
       },
       "Problem": {
         "type": "object",
