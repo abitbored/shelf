@@ -140,6 +140,7 @@ season=CASE WHEN p?'season' THEN (p->>'season')::int ELSE season END,
 episode=CASE WHEN p?'episode' THEN (p->>'episode')::int ELSE episode END,
 percent=CASE WHEN p?'percent' THEN (p->>'percent')::int ELSE percent END,
 minutes=CASE WHEN p?'minutes' THEN (p->>'minutes')::int ELSE minutes END,
+rating=CASE WHEN p?'rating' THEN (p->>'rating')::smallint ELSE rating END,
 revision=revision+1,updated_at=now() FROM (SELECT $3::jsonb p) patch WHERE user_id=$1 AND media_id=$2`, s.UserID, id, b)
 	if e != nil {
 		return e

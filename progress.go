@@ -27,6 +27,8 @@ func validateChanges(kind string, fields map[string]json.RawMessage) error {
 		}
 		var min, max int64 = 0, 2147483647
 		switch field {
+		case "rating":
+			min, max = 1, 10
 		case "season", "episode":
 			if kind != "series" {
 				return problem{422, "invalid_progress_kind"}

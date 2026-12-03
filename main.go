@@ -163,6 +163,8 @@ var uuid = regexp.MustCompile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-
 func (a *App) routes() http.Handler {
 	mux := http.NewServeMux()
 	reg := func(pattern string, f endpoint) { mux.HandleFunc(pattern, wrap(f)) }
+	a.reviewRoutes(reg)
+	mux.Handle("GET /covers/", http.FileServer(http.Dir("web/dist")))
 	reg("GET /health/live", func(w http.ResponseWriter, r *http.Request) error { return reply(w, 200, "live") })
 	reg("GET /health/ready", func(w http.ResponseWriter, r *http.Request) error {
 		if e := a.db.Ping(r.Context()); e != nil {

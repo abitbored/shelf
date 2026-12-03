@@ -321,9 +321,13 @@ func (a *App) titleDetail(w http.ResponseWriter, r *http.Request) error {
 	if detail.Reference.Provider == "" {
 		state = "unavailable"
 	}
+	reviews, err := a.titleReviews(r.Context(), id)
+	if err != nil {
+		return err
+	}
 	return reply(w, 200, struct {
 		Title
-		ProviderStatus string `json:"providerStatus"`
-		PublicReviews  []M    `json:"publicReviews"`
-	}{detail, state, []M{}})
+		ProviderStatus string            `json:"providerStatus"`
+		PublicReviews  []json.RawMessage `json:"publicReviews"`
+	}{detail, state, reviews})
 }

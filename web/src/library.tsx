@@ -1,3 +1,4 @@
+import { MyReview, RemoveEntry } from './reviews';
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -60,6 +61,7 @@ export function Edit({entry,session,close}: {entry:Entry;session:Session;close:(
   }});
   return <dialog ref={dialog} onCancel={close} aria-labelledby="edit-title"><form onSubmit={e=>{e.preventDefault(); save.mutate();}}>
   <div className="meta">Track title</div><h2 id="edit-title">{entry.title}</h2><label>Status<select value={status} onChange={e=>setStatus(e.target.value as Status)}>{Object.entries(statuses).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select></label>
+  <label>Rating<select value={(progress.rating === undefined ? entry.rating : progress.rating) ?? ''} onChange={e=>setProgress({...progress,rating:e.target.value?Number(e.target.value):null})}><option value="">Unrated (clear)</option>{Array.from({length:10},(_,i)=><option value={i+1} key={i}>{(i+1)/2} stars</option>)}</select></label>
   {fields.map(([key,label,min,max])=><label key={key}>{label}<input type="number" min={min} max={max} step={1} value={(key in progress ? progress[key] : entry[key]) ?? ''} onChange={e=>setProgress({...progress,[key]:e.target.value===''?null:e.target.valueAsNumber})}/></label>)}
   <Message error={save.error}/><div className="actions"><button type="button" onClick={close}>Cancel</button><button className="primary" disabled={save.isPending}>Save changes</button></div></form></dialog>;
 }
@@ -97,5 +99,7 @@ export function TitlePage({session}:{session?:Session|null}){
   return <><div className="detail"><Poster id={id}/><div><p className="meta">{kinds[t.kind]} · {t.year}</p><h1>{t.title}</h1><p>{t.creator}</p>{t.sourceUrl ? <a href={t.sourceUrl} rel="noreferrer">Catalog source</a>:<p className="meta">{t.reference?.provider||'Shelf catalog'}</p>}
   {session && <section><h2>Track</h2><Message error={entry.error}/>{e?<><p>{statuses[e.status]} {progressText(e)}</p><button onClick={()=>setEditing(true)}>Edit tracking</button></>:entry.isSuccess && <Save item={t} session={session}/>}</section>}</div></div>
   {editing && e && session && <Edit entry={e} session={session} close={()=>setEditing(false)}/>}
+  {e && session && <MyReview entry={e} session={session}/>}
+  {e && session && <RemoveEntry entry={e} session={session}/>}
   <section className="recent"><h2>Public reviews</h2>{t.publicReviews?.length?t.publicReviews.map(r=><p key={r.id}><Link to={'/reviews/'+r.id}>Review by {r.handle}</Link></p>):<p>No public reviews yet.</p>}</section></>;
 }
