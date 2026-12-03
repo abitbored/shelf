@@ -6,7 +6,7 @@ COPY api api
 COPY web web
 RUN npm run build --prefix web
 
-FROM golang:1.25-alpine AS backend
+FROM golang:1.27-alpine AS backend
 WORKDIR /src
 ADD --checksum=sha256:90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /rds-ca-bundle.pem
 COPY go.mod go.sum ./
